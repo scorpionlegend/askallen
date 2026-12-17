@@ -157,6 +157,7 @@ class Settings:
     rewrite_model: str | None = None
     rewrite_api_key: str | None = field(default=None, repr=False)
     rewrite_reasoning_effort: str | None = None
+    rewrite_warmup: bool = True
     allowed_origins: tuple[str, ...] = ()
     max_question_chars: int = 500
     max_persona_chars: int = 200
@@ -205,6 +206,7 @@ class Settings:
             rewrite_model=_value("REWRITE_MODEL"),
             rewrite_api_key=_value("REWRITE_API_KEY"),
             rewrite_reasoning_effort=rewrite_reasoning_effort,
+            rewrite_warmup=_boolean("REWRITE_WARMUP", True),
             allowed_origins=_origins(),
             max_question_chars=_integer(
                 "MAX_QUESTION_CHARS", 500, minimum=1, maximum=10_000

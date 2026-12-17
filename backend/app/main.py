@@ -15,7 +15,12 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import StreamingResponse
 
 from .config import Settings
-from .llm import LLMError, LLMTimeoutError, answer_with_model
+from .llm import (
+    LLMError,
+    LLMTimeoutError,
+    answer_with_model,
+    warm_rewrite_model,
+)
 from .models import AskRequest, AskResponse, Source
 from .rate_limit import RateLimiter
 from .search import SearchError, SearchTimeoutError, search_web
@@ -167,6 +172,31 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             persona = config.default_persona
 
         http: httpx.AsyncClient = request.app.state.http
+
+        if (
+            config.rewrite_warmup
+            and config.rewrite_base_url
+            and config.rewrite_base_url != config.llm_base_url
+        ):
+            existing_warmup = getattr(
+                request.app.state, "rewrite_warmup_task", None
+            )
+            if existing_warmup is None or existing_warmup.done():
+                warmup_task = asyncio.create_task(
+                    warm_rewrite_model(
+                        base_url=config.rewrite_base_url,
+                        model=config.rewrite_model or config.llm_model,
+                        api_key=config.rewrite_api_key,
+                        timeout_seconds=config.llm_timeout_seconds,
+                        client=http,
+                    )
+                )
+                request.app.state.rewrite_warmup_task = warmup_task
+                warmup_task.add_done_callback(
+                    lambda task: (
+                        task.exception() if not task.cancelled() else None
+                    )
+                )
 
         try:
             results = await search_web(

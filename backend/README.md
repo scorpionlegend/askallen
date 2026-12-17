@@ -54,6 +54,7 @@ port if any. It never includes a path. A GitHub Pages project page at
 | `REWRITE_MODEL` | empty | Optional rewrite model; empty reuses `LLM_MODEL` |
 | `REWRITE_API_KEY` | empty | Optional token for the rewrite server |
 | `REWRITE_REASONING_EFFORT` | empty | Thinking control for the rewrite model; empty omits the field |
+| `REWRITE_WARMUP` | `true` | Warm the rewrite model in parallel with the main answer |
 | `ALLOWED_ORIGINS` | required | Comma-separated browser origins |
 | `MAX_QUESTION_CHARS` | `500` | Maximum question length |
 | `MAX_PERSONA_CHARS` | `200` | Maximum custom persona length |
@@ -113,6 +114,11 @@ For Ollama on the second machine, set `OLLAMA_HOST` to the private address (or
 use a firewall if binding more broadly) and restart Ollama. Keep port 11434 off
 the public internet. Leave `REWRITE_REASONING_EFFORT` empty for non-thinking
 models such as Gemma 2.
+
+When the rewrite endpoint differs from the main endpoint and
+`REWRITE_WARMUP=true`, the backend sends a tiny background completion to the
+rewrite model as soon as a question arrives. This wakes the machine and loads
+the model while the main answer is being generated, reducing cold-start delay.
 
 ## Run it
 

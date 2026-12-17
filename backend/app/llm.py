@@ -192,6 +192,32 @@ async def answer_with_model(
     return _restore_citations(styled_answer)
 
 
+async def warm_rewrite_model(
+    *,
+    base_url: str,
+    model: str,
+    api_key: str | None,
+    timeout_seconds: float,
+    client: httpx.AsyncClient,
+) -> None:
+    """Wake and load the rewrite model while the main answer is generated."""
+
+    try:
+        await _chat_completion(
+            messages=[{"role": "user", "content": "Reply with OK."}],
+            base_url=base_url,
+            model=model,
+            api_key=api_key,
+            reasoning_effort=None,
+            timeout_seconds=min(timeout_seconds, 30.0),
+            client=client,
+            temperature=0.0,
+            max_tokens=8,
+        )
+    except LLMError as exc:
+        logger.info("Rewrite model warmup did not complete: %s", exc)
+
+
 async def _chat_completion(
     *,
     messages: list[dict[str, str]],
