@@ -100,6 +100,12 @@ def build_rewrite_user_prompt(question: str, answer: str) -> str:
         "a new one.\n"
         "- Do not add facts, examples, or opinions.\n"
         "- Return only the rewritten answer in plain prose.\n\n"
+        "Example (do not include its subject matter in your answer):\n"
+        "Grounded answer: \"The CPU processes instructions [[CITE_1]]. It "
+        "contains multiple cores [[CITE_2]].\"\n"
+        "Rewritten answer: \"The processing of instructions is handled by the "
+        "CPU [[CITE_1]]. Multiple cores are contained within it [[CITE_2]].\"\n\n"
+        "Now rewrite this:\n"
         + json.dumps(request_data, ensure_ascii=False, indent=2)
     )
 
