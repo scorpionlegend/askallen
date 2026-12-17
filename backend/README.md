@@ -50,6 +50,10 @@ port if any. It never includes a path. A GitHub Pages project page at
 | `LLM_MODEL` | `qwen3.5:9b` | Model name sent to the local server |
 | `LLM_API_KEY` | empty | Optional token for the local model server |
 | `LLM_REASONING_EFFORT` | `none` | Thinking control for reasoning models; empty omits the field |
+| `REWRITE_BASE_URL` | empty | Optional OpenAI-compatible URL for the persona rewrite; empty reuses `LLM_BASE_URL` |
+| `REWRITE_MODEL` | empty | Optional rewrite model; empty reuses `LLM_MODEL` |
+| `REWRITE_API_KEY` | empty | Optional token for the rewrite server |
+| `REWRITE_REASONING_EFFORT` | empty | Thinking control for the rewrite model; empty omits the field |
 | `ALLOWED_ORIGINS` | required | Comma-separated browser origins |
 | `MAX_QUESTION_CHARS` | `500` | Maximum question length |
 | `MAX_PERSONA_CHARS` | `200` | Maximum custom persona length |
@@ -85,6 +89,30 @@ Ollama exposes an OpenAI-compatible API under `/v1`, hence
 `LLM_BASE_URL=http://localhost:11434/v1`. The backend appends
 `/chat/completions` itself. If you use vLLM, llama.cpp, or another compatible
 server, change the base URL and model name accordingly.
+
+### Second model for persona rewrites
+
+If the rewrite model runs on another machine, point `REWRITE_BASE_URL` at it:
+
+```dotenv
+REWRITE_BASE_URL=http://100.64.0.5:11434/v1
+REWRITE_MODEL=gemma2:9b
+REWRITE_API_KEY=
+REWRITE_REASONING_EFFORT=
+```
+
+The two machines should be connected over a private network such as Tailscale
+or WireGuard, and the model server should listen only on that private
+interface. From the backend machine, verify it first:
+
+```bash
+curl -sS http://100.64.0.5:11434/v1/models
+```
+
+For Ollama on the second machine, set `OLLAMA_HOST` to the private address (or
+use a firewall if binding more broadly) and restart Ollama. Keep port 11434 off
+the public internet. Leave `REWRITE_REASONING_EFFORT` empty for non-thinking
+models such as Gemma 2.
 
 ## Run it
 

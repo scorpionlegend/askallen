@@ -117,8 +117,7 @@ def _default_persona(max_chars: int) -> str:
     return value
 
 
-def _llm_base_url() -> str:
-    raw = _value("LLM_BASE_URL") or "http://localhost:11434/v1"
+def _base_url(name: str, raw: str) -> str:
     candidate = raw.rstrip("/")
     parsed = urlparse(candidate)
     if (
@@ -128,10 +127,22 @@ def _llm_base_url() -> str:
         or parsed.fragment
     ):
         raise ConfigError(
-            "LLM_BASE_URL must be an http(s) URL such as "
+            f"{name} must be an http(s) URL such as "
             "http://localhost:11434/v1."
         )
     return candidate
+
+
+def _llm_base_url() -> str:
+    return _base_url(
+        "LLM_BASE_URL",
+        _value("LLM_BASE_URL") or "http://localhost:11434/v1",
+    )
+
+
+def _rewrite_base_url() -> str | None:
+    raw = _value("REWRITE_BASE_URL")
+    return _base_url("REWRITE_BASE_URL", raw) if raw else None
 
 
 @dataclass(frozen=True, slots=True)
@@ -142,6 +153,10 @@ class Settings:
     llm_model: str = "qwen3.5:9b"
     llm_api_key: str | None = field(default=None, repr=False)
     llm_reasoning_effort: str | None = "none"
+    rewrite_base_url: str | None = None
+    rewrite_model: str | None = None
+    rewrite_api_key: str | None = field(default=None, repr=False)
+    rewrite_reasoning_effort: str | None = None
     allowed_origins: tuple[str, ...] = ()
     max_question_chars: int = 500
     max_persona_chars: int = 200
@@ -172,6 +187,12 @@ class Settings:
         max_persona_chars = _integer(
             "MAX_PERSONA_CHARS", 200, minimum=1, maximum=500
         )
+        raw_rewrite_reasoning = os.getenv("REWRITE_REASONING_EFFORT")
+        rewrite_reasoning_effort = (
+            None
+            if raw_rewrite_reasoning is None
+            else raw_rewrite_reasoning.strip() or None
+        )
 
         return cls(
             search_provider=provider,
@@ -180,6 +201,10 @@ class Settings:
             llm_model=model,
             llm_api_key=_value("LLM_API_KEY"),
             llm_reasoning_effort=reasoning_effort,
+            rewrite_base_url=_rewrite_base_url(),
+            rewrite_model=_value("REWRITE_MODEL"),
+            rewrite_api_key=_value("REWRITE_API_KEY"),
+            rewrite_reasoning_effort=rewrite_reasoning_effort,
             allowed_origins=_origins(),
             max_question_chars=_integer(
                 "MAX_QUESTION_CHARS", 500, minimum=1, maximum=10_000

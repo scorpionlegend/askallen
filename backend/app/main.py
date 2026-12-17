@@ -218,6 +218,10 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                 api_key=config.llm_api_key,
                 reasoning_effort=config.llm_reasoning_effort,
                 persona=persona or None,
+                rewrite_base_url=config.rewrite_base_url,
+                rewrite_model=config.rewrite_model,
+                rewrite_api_key=config.rewrite_api_key,
+                rewrite_reasoning_effort=config.rewrite_reasoning_effort,
                 timeout_seconds=config.llm_timeout_seconds,
                 client=http,
             )

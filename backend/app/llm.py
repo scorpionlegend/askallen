@@ -113,6 +113,10 @@ async def answer_with_model(
     api_key: str | None,
     reasoning_effort: str | None,
     persona: str | None,
+    rewrite_base_url: str | None,
+    rewrite_model: str | None,
+    rewrite_api_key: str | None,
+    rewrite_reasoning_effort: str | None,
     timeout_seconds: float,
     client: httpx.AsyncClient,
 ) -> str:
@@ -134,6 +138,15 @@ async def answer_with_model(
     if not persona:
         return answer
 
+    rewrite_url = rewrite_base_url or base_url
+    rewrite_model_name = rewrite_model or model
+    if rewrite_base_url:
+        rewrite_key = rewrite_api_key
+    else:
+        rewrite_key = (
+            rewrite_api_key if rewrite_api_key is not None else api_key
+        )
+
     try:
         styled_answer = await _chat_completion(
             messages=[
@@ -146,10 +159,10 @@ async def answer_with_model(
                     "content": build_rewrite_user_prompt(question, answer),
                 },
             ],
-            base_url=base_url,
-            model=model,
-            api_key=api_key,
-            reasoning_effort=reasoning_effort,
+            base_url=rewrite_url,
+            model=rewrite_model_name,
+            api_key=rewrite_key,
+            reasoning_effort=rewrite_reasoning_effort,
             timeout_seconds=timeout_seconds,
             client=client,
             temperature=0.7,
