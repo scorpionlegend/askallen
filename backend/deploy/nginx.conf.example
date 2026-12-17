@@ -1,0 +1,37 @@
+# Nginx reverse-proxy example for the Ask Allen API.
+# Obtain certificates first, for example with:
+#   sudo certbot --nginx -d api.example.com
+#
+# Replace api.example.com with your real API hostname.
+
+server {
+    listen 80;
+    server_name api.example.com;
+
+    location / {
+        return 301 https://$host$request_uri;
+    }
+}
+
+server {
+    listen 443 ssl;
+    server_name api.example.com;
+
+    ssl_certificate     /etc/letsencrypt/live/api.example.com/fullchain.pem;
+    ssl_certificate_key /etc/letsencrypt/live/api.example.com/privkey.pem;
+
+    location / {
+        proxy_pass http://127.0.0.1:8000;
+        proxy_http_version 1.1;
+
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        # Overwrite rather than append: only the proxy's client address is
+        # trusted. Do not use an attacker-supplied forwarded chain here.
+        proxy_set_header X-Forwarded-For $remote_addr;
+        proxy_set_header X-Forwarded-Proto $scheme;
+
+        # The model can take a little while to answer.
+        proxy_read_timeout 90s;
+    }
+}

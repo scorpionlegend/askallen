@@ -1,0 +1,25 @@
+# Ask Allen API
+#
+# Install at /etc/systemd/system/ask-allen.service, then:
+#   sudo systemctl daemon-reload
+#   sudo systemctl enable --now ask-allen
+#   sudo journalctl -u ask-allen -f
+
+[Unit]
+Description=Ask Allen question-answering API
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=askallen
+Group=askallen
+WorkingDirectory=/opt/ask-allen/backend
+EnvironmentFile=/opt/ask-allen/backend/.env
+ExecStart=/opt/ask-allen/backend/.venv/bin/uvicorn app.main:app --host 127.0.0.1 --port 8000
+Restart=on-failure
+RestartSec=3
+NoNewPrivileges=true
+
+[Install]
+WantedBy=multi-user.target

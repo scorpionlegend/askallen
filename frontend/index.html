@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#f6f1e7" />
+    <meta
+      name="description"
+      content="Ask Allen is a source-citing question answering service. Ask a question and get a concise answer drawn from the web."
+    />
+    <title>Ask Allen</title>
+    <link rel="stylesheet" href="styles.css" />
+    <link rel="icon" href="data:," />
+  </head>
+  <body>
+    <a class="skip-link" href="#question">Skip to the question box</a>
+
+    <div class="page">
+      <main class="main">
+        <header class="masthead">
+          <p class="eyebrow">At your service</p>
+          <h1 class="wordmark">Ask <span>Allen</span></h1>
+          <p class="tagline">
+            A gentlemanly search companion. Put a question to the web and
+            Allen will sort through it.
+          </p>
+        </header>
+
+        <form id="ask-form" class="ask-form" novalidate>
+          <div class="search-shell">
+            <label class="sr-only" for="question">Your question</label>
+            <input
+              id="question"
+              name="question"
+              type="text"
+              placeholder="What would you like to know?"
+              autocomplete="off"
+              autocapitalize="sentences"
+              spellcheck="true"
+              maxlength="500"
+              aria-describedby="form-hint"
+              required
+              autofocus
+            />
+            <button id="ask-button" type="submit">Ask</button>
+          </div>
+          <p id="form-hint" class="form-hint">
+            Up to 500 characters. Allen answers from the sources he finds.
+          </p>
+        </form>
+
+        <div
+          id="status"
+          class="status"
+          role="status"
+          aria-live="polite"
+          hidden
+        >
+          <span class="status-dots" aria-hidden="true">
+            <span></span><span></span><span></span>
+          </span>
+          <span id="status-text">Allen is consulting the web&hellip;</span>
+        </div>
+
+        <div id="error" class="notice" role="alert" hidden></div>
+
+        <article id="result" class="result" aria-labelledby="result-question" hidden>
+          <p class="result-label">Allen&rsquo;s reply</p>
+          <h2 id="result-question" class="result-question"></h2>
+          <div id="answer" class="answer"></div>
+
+          <section
+            id="sources-section"
+            class="sources"
+            aria-labelledby="sources-heading"
+            hidden
+          >
+            <h3 id="sources-heading">Sources</h3>
+            <ol id="sources" class="sources-list"></ol>
+          </section>
+        </article>
+      </main>
+
+      <footer class="footer">
+        <p>Ask Allen &middot; Grounded in the sources he finds.</p>
+      </footer>
+    </div>
+
+    <script src="config.js"></script>
+    <script src="app.js"></script>
+  </body>
+</html>
