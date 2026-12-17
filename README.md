@@ -51,8 +51,11 @@ Open <http://localhost:8080>. For local development, include
 `POST /ask`
 
 ```json
-{ "question": "Why is the sky blue?" }
+{ "question": "Why is the sky blue?", "persona": "a patient science teacher" }
 ```
+
+`persona` is optional. It changes Allen’s tone and framing only; grounding,
+citations, and the rules about insufficient or conflicting sources still apply.
 
 Success:
 

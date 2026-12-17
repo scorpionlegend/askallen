@@ -75,5 +75,7 @@ ALLOWED_ORIGINS=https://YOUR_GITHUB_USERNAME.github.io,https://ask.yourdomain.co
 - Branding and copy live in `index.html`.
 - Colors, spacing, and type live in CSS custom properties at the top of
   `styles.css`.
+- The optional persona field sends `persona` with the question and remembers
+  the last value in `localStorage`.
 - `app.js` renders all model output with `textContent` (never `innerHTML`) and
   only makes links for `http`/`https` source URLs.

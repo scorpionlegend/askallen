@@ -126,6 +126,7 @@ class Settings:
     llm_reasoning_effort: str | None = "none"
     allowed_origins: tuple[str, ...] = ()
     max_question_chars: int = 500
+    max_persona_chars: int = 200
     max_search_results: int = 5
     rate_limit_requests: int = 10
     rate_limit_window_seconds: int = 60
@@ -160,6 +161,9 @@ class Settings:
             allowed_origins=_origins(),
             max_question_chars=_integer(
                 "MAX_QUESTION_CHARS", 500, minimum=1, maximum=10_000
+            ),
+            max_persona_chars=_integer(
+                "MAX_PERSONA_CHARS", 200, minimum=1, maximum=500
             ),
             max_search_results=_integer(
                 "MAX_SEARCH_RESULTS", 5, minimum=1, maximum=10

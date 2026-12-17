@@ -5,6 +5,7 @@ from pydantic import BaseModel, Field
 
 class AskRequest(BaseModel):
     question: str = Field(max_length=10_000)
+    persona: str | None = Field(default=None, max_length=500)
 
 
 class Source(BaseModel):

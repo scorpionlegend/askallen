@@ -154,6 +154,16 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                 ),
             )
 
+        persona = " ".join((body.persona or "").split())
+        if len(persona) > config.max_persona_chars:
+            raise HTTPException(
+                status_code=413,
+                detail=(
+                    "That persona is too long. Please keep it under "
+                    f"{config.max_persona_chars} characters."
+                ),
+            )
+
         http: httpx.AsyncClient = request.app.state.http
 
         try:
@@ -205,6 +215,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                 model=config.llm_model,
                 api_key=config.llm_api_key,
                 reasoning_effort=config.llm_reasoning_effort,
+                persona=persona or None,
                 timeout_seconds=config.llm_timeout_seconds,
                 client=http,
             )

@@ -52,6 +52,7 @@ port if any. It never includes a path. A GitHub Pages project page at
 | `LLM_REASONING_EFFORT` | `none` | Thinking control for reasoning models; empty omits the field |
 | `ALLOWED_ORIGINS` | required | Comma-separated browser origins |
 | `MAX_QUESTION_CHARS` | `500` | Maximum question length |
+| `MAX_PERSONA_CHARS` | `200` | Maximum custom persona length |
 | `MAX_SEARCH_RESULTS` | `5` | Results collected and offered to the model |
 | `RATE_LIMIT_REQUESTS` | `10` | Requests allowed per client per window |
 | `RATE_LIMIT_WINDOW_SECONDS` | `60` | Rate-limit window in seconds |

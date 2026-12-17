@@ -3,6 +3,7 @@
 
   const DEFAULT_TIMEOUT_MS = 75000;
   const MAX_SOURCES = 10;
+  const PERSONA_STORAGE_KEY = "askallen.persona";
 
   const config = window.ASK_ALLEN_CONFIG || {};
   const apiUrl = typeof config.apiUrl === "string" ? config.apiUrl.trim() : "";
@@ -23,8 +24,20 @@
   const answerBox = document.getElementById("answer");
   const sourcesSection = document.getElementById("sources-section");
   const sourcesList = document.getElementById("sources");
+  const personaInput = document.getElementById("persona");
+  const personaPanel = document.getElementById("persona-panel");
 
   let activeRequest = null;
+
+  try {
+    const savedPersona = window.localStorage.getItem(PERSONA_STORAGE_KEY);
+    if (savedPersona) {
+      personaInput.value = savedPersona.slice(0, 200);
+      personaPanel.open = true;
+    }
+  } catch {
+    // Storage can be unavailable in privacy-restricted browser contexts.
+  }
 
   function isHttpUrl(value) {
     try {
@@ -209,6 +222,12 @@
     activeRequest = controller;
     const timeoutId = window.setTimeout(() => controller.abort("timeout"), timeoutMs);
 
+    const requestBody = { question };
+    const persona = personaInput.value.trim();
+    if (persona) {
+      requestBody.persona = persona;
+    }
+
     try {
       const response = await fetch(apiUrl, {
         method: "POST",
@@ -218,7 +237,7 @@
           "Content-Type": "application/json",
           Accept: "application/json",
         },
-        body: JSON.stringify({ question }),
+        body: JSON.stringify(requestBody),
         signal: controller.signal,
       });
 
@@ -293,6 +312,19 @@
   input.addEventListener("input", () => {
     if (!errorBox.hidden && input.hasAttribute("aria-invalid")) {
       input.removeAttribute("aria-invalid");
+    }
+  });
+
+  personaInput.addEventListener("change", () => {
+    const persona = personaInput.value.trim();
+    try {
+      if (persona) {
+        window.localStorage.setItem(PERSONA_STORAGE_KEY, persona);
+      } else {
+        window.localStorage.removeItem(PERSONA_STORAGE_KEY);
+      }
+    } catch {
+      // Saving the preference is optional.
     }
   });
 })();

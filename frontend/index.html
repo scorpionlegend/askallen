@@ -47,6 +47,25 @@
           <p id="form-hint" class="form-hint">
             Up to 500 characters. Allen answers from the sources he finds.
           </p>
+
+          <details id="persona-panel" class="persona-panel">
+            <summary>Set a persona <span>optional</span></summary>
+            <div class="persona-field">
+              <label for="persona">Answer as</label>
+              <input
+                id="persona"
+                name="persona"
+                type="text"
+                maxlength="200"
+                placeholder="e.g. a patient Linux sysadmin"
+                autocomplete="off"
+              />
+              <p>
+                Changes Allen&rsquo;s tone only. Answers still come from the
+                sources.
+              </p>
+            </div>
+          </details>
         </form>
 
         <div
