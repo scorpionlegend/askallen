@@ -10,7 +10,7 @@ Edit `config.js`:
 ```js
 window.ASK_ALLEN_CONFIG = {
   apiUrl: "https://api.yourdomain.com/ask",
-  requestTimeoutMs: 75000,
+  requestTimeoutMs: 120000,
 };
 ```
 

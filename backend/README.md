@@ -61,7 +61,7 @@ port if any. It never includes a path. A GitHub Pages project page at
 | `LLM_TIMEOUT_SECONDS` | `55` | Model timeout |
 | `TRUST_PROXY_HEADERS` | `false` | Trust `X-Forwarded-For`/`X-Real-IP` |
 
-The front end's default request timeout is 75 seconds, comfortably longer than
+The front end's default request timeout is 120 seconds, comfortably longer than
 the default backend search and model timeouts combined.
 
 ## Search providers
@@ -160,6 +160,9 @@ service reads `/opt/ask-allen/backend/.env`.
 
 ## Operational notes
 
+- When a persona is active, the backend makes a second, short model call to
+  restyle the grounded answer. It verifies that the rewrite keeps the same
+  bracketed citations and falls back to the grounded answer if styling fails.
 - The backend never returns upstream error bodies, API keys, or model details to
   the browser. It logs short upstream failures server-side.
 - Answers are constrained by the prompt to the supplied search results. A

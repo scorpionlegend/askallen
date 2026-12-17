@@ -10,5 +10,5 @@
  */
 window.ASK_ALLEN_CONFIG = {
   apiUrl: "https://8000-agriet4cbhwglzrq7rykuetvlu.instabox.tech/ask",
-  requestTimeoutMs: 75000,
+  requestTimeoutMs: 120000,
 };
