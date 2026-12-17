@@ -56,6 +56,8 @@ Open <http://localhost:8080>. For local development, include
 
 `persona` is optional. It changes Allen’s tone and framing only; grounding,
 citations, and the rules about insufficient or conflicting sources still apply.
+When it is omitted, the backend uses `DEFAULT_PERSONA` (an Ask Jeeves-style
+butler by default).
 
 Success:
 

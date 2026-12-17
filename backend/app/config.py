@@ -5,6 +5,10 @@ from dataclasses import dataclass, field
 from urllib.parse import urlparse
 
 SUPPORTED_SEARCH_PROVIDERS = ("brave", "serper")
+DEFAULT_PERSONA = (
+    "a classic butler in the style of Ask Jeeves: courteous, polished, "
+    "and helpful"
+)
 
 
 class ConfigError(RuntimeError):
@@ -99,6 +103,20 @@ def _origins() -> tuple[str, ...]:
     return tuple(dict.fromkeys(origins))
 
 
+def _default_persona(max_chars: int) -> str:
+    raw = os.getenv("DEFAULT_PERSONA")
+    value = (
+        DEFAULT_PERSONA
+        if raw is None
+        else " ".join(raw.split())
+    )
+    if len(value) > max_chars:
+        raise ConfigError(
+            f"DEFAULT_PERSONA must be at most {max_chars} characters."
+        )
+    return value
+
+
 def _llm_base_url() -> str:
     raw = _value("LLM_BASE_URL") or "http://localhost:11434/v1"
     candidate = raw.rstrip("/")
@@ -127,6 +145,7 @@ class Settings:
     allowed_origins: tuple[str, ...] = ()
     max_question_chars: int = 500
     max_persona_chars: int = 200
+    default_persona: str = DEFAULT_PERSONA
     max_search_results: int = 5
     rate_limit_requests: int = 10
     rate_limit_window_seconds: int = 60
@@ -150,6 +169,9 @@ class Settings:
             if raw_reasoning_effort is None
             else raw_reasoning_effort.strip() or None
         )
+        max_persona_chars = _integer(
+            "MAX_PERSONA_CHARS", 200, minimum=1, maximum=500
+        )
 
         return cls(
             search_provider=provider,
@@ -162,9 +184,8 @@ class Settings:
             max_question_chars=_integer(
                 "MAX_QUESTION_CHARS", 500, minimum=1, maximum=10_000
             ),
-            max_persona_chars=_integer(
-                "MAX_PERSONA_CHARS", 200, minimum=1, maximum=500
-            ),
+            max_persona_chars=max_persona_chars,
+            default_persona=_default_persona(max_persona_chars),
             max_search_results=_integer(
                 "MAX_SEARCH_RESULTS", 5, minimum=1, maximum=10
             ),

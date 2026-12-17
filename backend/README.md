@@ -53,6 +53,7 @@ port if any. It never includes a path. A GitHub Pages project page at
 | `ALLOWED_ORIGINS` | required | Comma-separated browser origins |
 | `MAX_QUESTION_CHARS` | `500` | Maximum question length |
 | `MAX_PERSONA_CHARS` | `200` | Maximum custom persona length |
+| `DEFAULT_PERSONA` | Ask Jeeves-style butler | Used when a request omits `persona`; empty disables it |
 | `MAX_SEARCH_RESULTS` | `5` | Results collected and offered to the model |
 | `RATE_LIMIT_REQUESTS` | `10` | Requests allowed per client per window |
 | `RATE_LIMIT_WINDOW_SECONDS` | `60` | Rate-limit window in seconds |

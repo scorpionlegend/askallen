@@ -163,6 +163,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                     f"{config.max_persona_chars} characters."
                 ),
             )
+        if not persona:
+            persona = config.default_persona
 
         http: httpx.AsyncClient = request.app.state.http
 
