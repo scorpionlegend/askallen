@@ -1,7 +1,10 @@
 from __future__ import annotations
 
+import asyncio
 import ipaddress
+import json
 import logging
+from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 from math import ceil
 
@@ -9,6 +12,7 @@ import httpx
 from dotenv import load_dotenv
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import StreamingResponse
 
 from .config import Settings
 from .llm import LLMError, LLMTimeoutError, answer_with_model
@@ -17,6 +21,20 @@ from .rate_limit import RateLimiter
 from .search import SearchError, SearchTimeoutError, search_web
 
 logger = logging.getLogger("ask_allen")
+
+_LLM_TIMEOUT_DETAIL = (
+    "Allen's thoughts took too long to gather. Please try again in a moment."
+)
+_LLM_UNAVAILABLE_DETAIL = (
+    "I'm sorry, but Allen's language model is unavailable right now. "
+    "Please try again shortly."
+)
+
+# Reverse proxies can close an idle upstream before a slow CPU model answers.
+# After this short grace period, stream harmless JSON whitespace as keepalives
+# until the final answer object is ready. The complete body is still valid JSON.
+_STREAM_START_DELAY_SECONDS = 2.0
+_STREAM_KEEPALIVE_SECONDS = 5.0
 
 
 def _client_ip(request: Request, trust_proxy_headers: bool) -> str:
@@ -41,6 +59,38 @@ def _valid_ip(value: str) -> str | None:
         return str(ipaddress.ip_address(value))
     except ValueError:
         return None
+
+
+async def _stream_model_answer(
+    task: asyncio.Task[str], sources: list[Source]
+) -> AsyncIterator[bytes]:
+    try:
+        yield b" "
+
+        while True:
+            done, _ = await asyncio.wait(
+                {task}, timeout=_STREAM_KEEPALIVE_SECONDS
+            )
+            if task in done:
+                break
+            yield b" "
+
+        try:
+            answer = task.result()
+        except LLMTimeoutError as exc:
+            logger.warning("Language model timed out: %s", exc)
+            yield json.dumps({"detail": _LLM_TIMEOUT_DETAIL}).encode()
+            return
+        except LLMError as exc:
+            logger.warning("Language model failed: %s", exc)
+            yield json.dumps({"detail": _LLM_UNAVAILABLE_DETAIL}).encode()
+            return
+
+        response = AskResponse(answer=answer, sources=sources)
+        yield response.model_dump_json().encode()
+    finally:
+        if not task.done():
+            task.cancel()
 
 
 def create_app(settings: Settings | None = None) -> FastAPI:
@@ -144,8 +194,11 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                 sources=[],
             )
 
-        try:
-            answer = await answer_with_model(
+        sources = [
+            Source(title=result.title, url=result.url) for result in results
+        ]
+        model_task = asyncio.create_task(
+            answer_with_model(
                 question,
                 results,
                 base_url=config.llm_base_url,
@@ -155,31 +208,39 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                 timeout_seconds=config.llm_timeout_seconds,
                 client=http,
             )
-        except LLMTimeoutError as exc:
-            logger.warning("Language model timed out: %s", exc)
-            raise HTTPException(
-                status_code=504,
-                detail=(
-                    "Allen's thoughts took too long to gather. Please try "
-                    "again in a moment."
-                ),
-            ) from exc
-        except LLMError as exc:
-            logger.warning("Language model failed: %s", exc)
-            raise HTTPException(
-                status_code=502,
-                detail=(
-                    "I'm sorry, but Allen's language model is unavailable "
-                    "right now. Please try again shortly."
-                ),
-            ) from exc
+        )
 
-        return AskResponse(
-            answer=answer,
-            sources=[
-                Source(title=result.title, url=result.url)
-                for result in results
-            ],
+        try:
+            done, _ = await asyncio.wait(
+                {model_task}, timeout=_STREAM_START_DELAY_SECONDS
+            )
+        except asyncio.CancelledError:
+            model_task.cancel()
+            raise
+
+        if model_task in done:
+            try:
+                answer = model_task.result()
+            except LLMTimeoutError as exc:
+                logger.warning("Language model timed out: %s", exc)
+                raise HTTPException(
+                    status_code=504, detail=_LLM_TIMEOUT_DETAIL
+                ) from exc
+            except LLMError as exc:
+                logger.warning("Language model failed: %s", exc)
+                raise HTTPException(
+                    status_code=502, detail=_LLM_UNAVAILABLE_DETAIL
+                ) from exc
+
+            return AskResponse(answer=answer, sources=sources)
+
+        return StreamingResponse(
+            _stream_model_answer(model_task, sources),
+            media_type="application/json",
+            headers={
+                "Cache-Control": "no-store",
+                "X-Accel-Buffering": "no",
+            },
         )
 
     return app

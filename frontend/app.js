@@ -233,6 +233,10 @@
         throw new Error("Allen sent back an unreadable reply. Please try again.");
       }
 
+      if (typeof data.detail === "string" && !data.answer) {
+        throw new Error(data.detail);
+      }
+
       const answer = typeof data.answer === "string" ? data.answer.trim() : "";
       if (!answer) {
         throw new Error("Allen returned an empty answer. Please try again.");
