@@ -82,17 +82,22 @@ def build_rewrite_system_prompt(persona: str) -> str:
 
 
 def build_rewrite_user_prompt(question: str, answer: str) -> str:
+    protected_answer = _protect_citations(answer)
     request_data = {
         "question": question,
-        "grounded_answer": answer,
+        "grounded_answer_with_citation_placeholders": protected_answer,
+        "citation_placeholders_to_preserve": sorted(
+            _token_citations(protected_answer), key=int
+        ),
     }
 
     return (
         "Rewrite the grounded answer in the persona's voice.\n"
         "- Preserve every factual claim, caveat, uncertainty, and source "
         "attribution.\n"
-        "- Preserve every bracketed citation exactly. Do not add, remove, or "
-        "renumber a citation.\n"
+        "- Citation placeholders look like [[CITE_1]]. Keep every placeholder "
+        "exactly as written. Do not convert one to [1], remove it, or invent "
+        "a new one.\n"
         "- Do not add facts, examples, or opinions.\n"
         "- Return only the rewritten answer in plain prose.\n\n"
         + json.dumps(request_data, ensure_ascii=False, indent=2)
@@ -156,14 +161,16 @@ async def answer_with_model(
         )
         return answer
 
-    if not _rewrite_is_safe(answer, styled_answer, len(results)):
+    if not _rewrite_is_safe(
+        _protect_citations(answer), styled_answer, len(results)
+    ):
         logger.warning(
             "Persona rewrite did not preserve citations; returning the "
             "grounded answer."
         )
         return answer
 
-    return styled_answer
+    return _restore_citations(styled_answer)
 
 
 async def _chat_completion(
@@ -237,28 +244,39 @@ async def _chat_completion(
 
 
 _CITATION = re.compile(r"\[(\d+)\]")
+_CITATION_TOKEN = re.compile(r"\[\[CITE_(\d+)\]\]")
 _THINK_BLOCK = re.compile(
     r"<think(?:ing)?\b[^>]*>.*?</think(?:ing)?\s*>",
     flags=re.IGNORECASE | re.DOTALL,
 )
 
 
-def _citations(text: str) -> set[int]:
-    return {int(number) for number in _CITATION.findall(text)}
+def _protect_citations(text: str) -> str:
+    return _CITATION.sub(r"[[CITE_\1]]", text)
+
+
+def _restore_citations(text: str) -> str:
+    return _CITATION_TOKEN.sub(r"[\1]", text)
+
+
+def _token_citations(text: str) -> set[str]:
+    return set(_CITATION_TOKEN.findall(text))
 
 
 def _rewrite_is_safe(
-    original: str, rewritten: str, source_count: int
+    original_protected: str, rewritten: str, source_count: int
 ) -> bool:
     if not rewritten.strip():
         return False
 
-    original_citations = _citations(original)
-    rewritten_citations = _citations(rewritten)
+    original_tokens = _token_citations(original_protected)
+    rewritten_tokens = _token_citations(rewritten)
 
-    if rewritten_citations != original_citations:
+    if rewritten_tokens != original_tokens:
         return False
-    return all(1 <= number <= source_count for number in rewritten_citations)
+    if _CITATION.search(rewritten):
+        return False
+    return all(1 <= int(number) <= source_count for number in rewritten_tokens)
 
 
 def _strip_reasoning(content: str) -> str:
